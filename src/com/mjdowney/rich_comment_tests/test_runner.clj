@@ -50,12 +50,13 @@
 (defn run-tests-in-file-tree!
   "Find all files in the set of `dirs` matching `file-pred` and execute any
   RCT tests."
-  [& {:keys [dirs file-pred]
-      :or   {file-pred (file-ending-with? #{".clj" ".cljc"})}}]
+  [& {:keys [dirs file-pred verbose?]
+      :or   {file-pred (file-ending-with? #{".clj" ".cljc"})
+             verbose? true}}]
   {:pre [(and (set? dirs) (every? string? dirs))]}
   ; Get the namespaces to test and the files to read tests from
   (let [ns->fs (sort-by key (ns->files dirs file-pred))]
-    (println "\nRunning rich-comment-tests in" dirs)
+    (when verbose? (println "\nRunning rich-comment-tests in" dirs))
     (run! (comp require key) ns->fs)
 
     ; Set up the clojure.test state
@@ -73,9 +74,10 @@
                 _ (doseq [file files] (rct/run-file-tests! file ns))
                 n-tests (- (:test @test/*report-counters*) n-tests)]
 
-            (if (zero? n-tests)
-              (println "No tests.")
-              (println "Ran" n-tests "tests."))
+            (when verbose?
+              (if (zero? n-tests)
+                (println "No tests.")
+                (println "Ran" n-tests "tests.")))
 
             (test/do-report {:type :end-test-ns :ns ns})))
 
